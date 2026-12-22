@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Labeling Queue Tracker</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #182230;
+      --muted: #5b6777;
+      --border: #d9e0e8;
+      --primary: #1d4ed8;
+      --green: #15803d;
+      --green-bg: #dcfce7;
+      --red: #b91c1c;
+      --red-bg: #fee2e2;
+      --amber: #92400e;
+      --amber-bg: #fef3c7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: #102a43;
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 1.1rem; }
+    .user-pill {
+      font-size: 0.85rem;
+      background: rgba(255,255,255,0.14);
+      padding: 6px 10px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .user-pill button {
+      background: #fff;
+      color: #102a43;
+      border: 0;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    main {
+      max-width: 820px;
+      margin: 16px auto 48px;
+      padding: 0 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .tab {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tab.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .badge {
+      background: var(--red);
+      color: #fff;
+      font-size: 0.75rem;
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin: 10px 0 4px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.96rem;
+      background: #fff;
+    }
+    textarea { min-height: 68px; resize: vertical; }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 600px) {
+      .row { grid-template-columns: 1fr; }
+    }
+    .btn {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .alert {
+      background: var(--green-bg);
+      color: #14532d;
+      border: 1px solid #86efac;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-weight: 600;
+    }
+    .date-heading {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin: 14px 0 8px;
+    }
+    .ticket {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+    .ticket.next-up {
+      border: 2px solid var(--primary);
+      background: #f8fbff;
+    }
+    .ticket.locked {
+      opacity: 0.72;
+      background: #f3f4f6;
+    }
+    .ticket-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .child-name { font-size: 1.05rem; font-weight: 700; }
+    .chip {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .chip-pending { background: var(--amber-bg); color: var(--amber); }
+    .chip-hold { background: var(--red-bg); color: var(--red); }
+    .chip-done { background: var(--green-bg); color: var(--green); }
+    .meta {
+      font-size: 0.87rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Labeling Queue Tracker</h1>
+    <div id="userBar" class="user-pill hidden">
+      <span id="currentUserText"></span>
+      <button type="button" id="logoutBtn">Switch Staff</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- SIGN IN -->
+    <section id="loginCard" class="card">
+      <h2 style="margin-top:0;">Staff Sign In</h2>
+      <p class="meta">Only staff listed in <code>ALLOWED_STAFF</code> inside <code>index.html</code> can open the labeling queue.</p>
+      <label for="staffSelect">Your Name</label>
+      <select id="staffSelect"></select>
+      <label for="staffPin">4-Digit PIN</label>
+      <input id="staffPin" type="password" inputmode="numeric" maxlength="8" placeholder="Enter your PIN" />
+      <p id="loginError" class="meta" style="color:var(--red);"></p>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="loginBtn">Enter App</button>
+      </div>
+    </section>
+
+    <!-- MAIN APP -->
+    <section id="appArea" class="hidden">
+      <div id="readyAlert" class="alert hidden"></div>
+
+      <div class="tabs">
+        <button type="button" class="tab active" data-tab="frontdesk">Front Desk Intake</button>
+        <button type="button" class="tab" data-tab="production">
+          Production Room <span id="pendingCount" class="badge">0</span>
+        </button>
+        <button type="button" class="tab" data-tab="notify">
+          Ready to Notify <span id="readyCount" class="badge" style="background:var(--green);">0</span>
+        </button>
+        <button type="button" class="tab" data-tab="history">Completed Handovers</button>
+      </div>
+
+      <!-- TAB 1: FRONT DESK INTAKE -->
+      <div id="tab-frontdesk" class="card">
+        <h2 style="margin-top:0;">New Labeling Order</h2>
+        <p class="meta">Always write the child's full name so clothes are never mixed up at collection.</p>
+        <form id="orderForm">
+          <div class="row">
+            <div>
+              <label for="childName">Child's Full Name *</label>
+              <input id="childName" required placeholder="e.g. Amani Mwangi" />
+            </div>
+            <div>
+              <label for="parentPhone">Parent / Guardian Phone *</label>
+              <input id="parentPhone" required inputmode="tel" placeholder="e.g. 0712 345 678" />
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="itemCount">Number of Items to Label *</label>
+              <input id="itemCount" type="number" min="1" required placeholder="e.g. 4" />
+            </div>
+            <div>
+              <label for="dateBrought">Date Brought In *</label>
+              <input id="dateBrought" type="date" required />
+            </div>
+          </div>
+          <label for="outOfStockNote">Items to Add / Out of Stock (Optional)</label>
+          <textarea id="outOfStockNote" placeholder="Leave blank if everything is in stock"></textarea>
+          <div class="actions">
+            <button type="submit" class="btn btn-primary">Send to Production Queue</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- TAB 2: PRODUCTION ROOM -->
+      <div id="tab-production" class="card hidden">
+        <h2 style="margin-top:0;">Production Room (Strict Date &amp; Order Lock)</h2>
+        <p class="meta">Older dates must finish completely before newer dates unlock (for example, all Monday names finish before Tuesday opens). No name can be skipped.</p>
+        <div id="productionList"></div>
+      </div>
+
+      <!-- TAB 3: READY TO NOTIFY -->
+      <div id="tab-notify" class="card hidden">
+        <h2 style="margin-top:0;">Done Labeling — Notify Parent</h2>
+        <p class="meta">Use <strong>Send SMS</strong> for parents without a smartphone, or <strong>Send WhatsApp</strong> for smartphone users. Both include the child's name.</p>
+        <div id="notifyList"></div>
+      </div>
+
+      <!-- TAB 4: COMPLETED HANDOVERS -->
+      <div id="tab-history" class="card hidden">
+        <h2 style="margin-top:0;">Collected Orders</h2>
+        <div id="historyList"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Optional live sync across multiple phones/computers (Firebase Realtime Database REST or SDK) -->
+  <script src="https://gstatic.com"></script>
+  <script src="https://gstatic.com"></script>
+
+  <script>
+    // 1. EDIT THIS LIST: Add every person allowed to access the labeling app.
+    // role can be: "frontdesk", "production", or "both"
+    const ALLOWED_STAFF = [
+      { name: "Front Desk 1", role: "frontdesk", pin: "1111" },
+      { name: "Production 1", role: "production", pin: "2222" },
+      { name: "Supervisor",   role: "both",       pin: "3333" }
+    ];
+
+    // 2. OPTIONAL LIVE SYNC ACROSS DEVICES:
+    // Paste your Firebase config below so Front Desk and Production update live on separate phones.
+    // Leave apiKey empty to test on a single device using browser storage.
+    const FIREBASE_CONFIG = {
+      apiKey: "",
+      authDomain: "",
+      databaseURL: "",
+      projectId: ""
+    };
+
+    const STORAGE_KEY = "labeling_queue_orders_v1";
+    const SESSION_KEY = "labeling_queue_staff_v1";
+
+    let orders = [];
+    let currentStaff = null;
+    let dbRef = null;
+    let lastReadyCount = 0;
+
+    if (FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.databaseURL && window.firebase) {
+      firebase.initializeApp(FIREBASE_CONFIG);
+      dbRef = firebase.database().ref("labeling_orders");
+    }
+
+    const $ = (id) => document.getElementById(id);
+
+    function todayISO() {
+      const d = new Date();
+      const offset = d.getTimezoneOffset() * 60000;
+      return new Date(d.getTime() - offset).toISOString().slice(0, 10);
+    }
+
+    function formatDayLabel(isoDate) {
+      const [y, m, d] = isoDate.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      return dt.toLocaleDateString("en-KE", {
+        weekday: "long",
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+      });
+    }
+
+    function normalizeKenyaPhone(raw) {
+      const digits = String(raw || "").replace(/\D/g, "");
+      if (digits.startsWith("254") && digits.length === 12) return digits;
+      if (digits.startsWith("0") && digits.length === 10) return "254" + digits.slice(1);
+      if ((digits.startsWith("7") || digits.startsWith("1")) && digits.length === 9) return "254" + digits;
+      return digits;
+    }
+
+    function buildCustomerMessage(order) {
+      const extra = order.outOfStockNote
+        ? ` Note on extra/out-of-stock items: ${order.outOfStockNote}.`
+        : "";
+      return `Hello, labeling for ${order.childName} (${order.itemCount} item(s), brought on ${formatDayLabel(order.dateBrought)}) is DONE and ready for collection. Please mention the child's name (${order.childName}) at the front desk.${extra}`;
+    }
+
+    function escapeHtml(text) {
+      return String(text || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function playChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        osc.type = "sine";
+        osc.frequency.value = 660;
+        osc.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, 180);
+      } catch (_) {}
+    }
+
+    function saveOrders() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+      if (dbRef) {
+        dbRef.set(orders);
+      }
+      renderAll();
+    }
+
+    function loadInitialOrders() {
+      try {
+        orders = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      } catch (_) {
+        orders = [];
+      }
+      if (dbRef) {
+        dbRef.on("value", (snap) => {
+          const val = snap.val();
+          orders = Array.isArray(val) ? val : val ? Object.values(val) : [];
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+          renderAll();
+        });
+      }
+    }
+
+    function sortQueue(list) {
+      return [...list].sort((a, b) => {
+        if (a.dateBrought !== b.dateBrought) return a.dateBrought.localeCompare(b.dateBrought);
+        return a.createdAt - b.createdAt;
+      });
+    }
+
+    function nextTicketNumber() {
+      const max = orders.reduce((acc, o) => Math.max(acc, o.ticketNumber || 0), 0);
+      return max + 1;
+    }
+
+    function renderStaffOptions() {
+      const sel = $("staffSelect");
+      sel.innerHTML = ALLOWED_STAFF.map(
+        (s, i) => `<option value="${i}">${escapeHtml(s.name)} (${escapeHtml(s.role)})</option>`
+      ).join("");
+    }
+
+    function renderAll() {
+      const unfinished = sortQueue(orders.filter((o) => o.status === "pending" || o.status === "hold"));
+      const ready = sortQueue(orders.filter((o) => o.status === "done"));
+      const collected = sortQueue(orders.filter((o) => o.status === "collected")).reverse();
+
+      $("pendingCount").textContent = unfinished.length;
+      $("readyCount").textContent = ready.length;
+
+      if (ready.length > lastReadyCount && lastReadyCount >= 0 && ready.length > 0) {
+        playChime();
+      }
+      lastReadyCount = ready.length;
+
+      const alertBox = $("readyAlert");
+      if (ready.length > 0) {
+        alertBox.classList.remove("hidden");
+        alertBox.textContent = `${ready.length} labeling order(s) marked DONE by production — next to notify: ${ready[0].childName} (#${String(ready[0].ticketNumber).padStart(3, "0")}).`;
+      } else {
+        alertBox.classList.add("hidden");
+      }
+
+      const prodContainer = $("productionList");
+      if (unfinished.length === 0) {
+        prodContainer.innerHTML = `<p class="meta">No pending labeling orders right now.</p>`;
+      } else {
+        let html = "";
+        let lastDate = "";
+        unfinished.forEach((order, idx) => {
+          if (order.dateBrought !== lastDate) {
+            lastDate = order.dateBrought;
+            html += `<div class="date-heading">${escapeHtml(formatDayLabel(order.dateBrought))}</div>`;
+          }
+          const isFirst = idx === 0;
+          const chip = order.status === "hold"
+            ? `<span class="chip chip-hold">RED: Not Done / Hold</span>`
+            : `<span class="chip chip-pending">Waiting</span>`;
+          const firstOrder = unfinished[0];
+          const lockReason = `Locked — finish #${String(firstOrder.ticketNumber).padStart(3, "0")} (${firstOrder.childName}, ${firstOrder.dateBrought}) first`;
+
+          html += `
+            <div class="ticket ${isFirst ? "next-up" : "locked"}">
+              <div class="ticket-top">
+                <span class="child-name">#${String(order.ticketNumber).padStart(3, "0")} — ${escapeHtml(order.childName)}</span>
+                ${chip}
+              </div>
+              <div class="meta">
+                Items: <strong>${order.itemCount}</strong> | Logged by: ${escapeHtml(order.createdBy)}
+                ${order.outOfStockNote ? `<br/>Optional / Out of stock: <strong>${escapeHtml(order.outOfStockNote)}</strong>` : ""}
+              </div>
+              <div class="actions">
+                <button type="button" class="btn btn-red" ${isFirst ? "" : "disabled"} onclick="markStatus('${order.id}', 'hold')">Red: Not Done</button>
+                <button type="button" class="btn btn-green" ${isFirst ? "" : "disabled"} onclick="markStatus('${order.id}', 'done')">Green: Done Labeling</button>
+              </div>
+              ${isFirst ? "" : `<div class="meta">${escapeHtml(lockReason)}</div>`}
+            </div>`;
+        });
+        prodContainer.innerHTML = html;
+      }
+
+      const notifyContainer = $("notifyList");
+      if (ready.length === 0) {
+        notifyContainer.innerHTML = `<p class="meta">No finished orders waiting for parent notification.</p>`;
+      } else {
+        notifyContainer.innerHTML = ready.map((order) => {
+          const intlPhone = normalizeKenyaPhone(order.parentPhone);
+          const msg = encodeURIComponent(buildCustomerMessage(order));
+          const smsHref = `sms:+${intlPhone}?body=${msg}`;
+         const waHref = `https://wa.me/${intlPhone}?text=${msg}`;
+          return `
+            <div class="ticket next-up">
+              <div class="ticket-top">
+                <span class="child-name">#${String(order.ticketNumber).padStart(3, "0")} — ${escapeHtml(order.childName)}</span>
+                <span class="chip chip-done">DONE</span>
+              </div>
+              <div class="meta">
+                Parent Phone: <strong>${escapeHtml(order.parentPhone)}</strong> | Items: <strong>${order.itemCount}</strong> | Brought: ${escapeHtml(formatDayLabel(order.dateBrought))}
+                <br/>Completed by: ${escapeHtml(order.completedBy || "Production")}
+                ${order.outOfStockNote ? `<br/>Optional / Out of stock: <strong>${escapeHtml(order.outOfStockNote)}</strong>` : ""}
+              </div>
+              <div class="actions">
+                <a class="btn btn-primary" href="${smsHref}">Send SMS</a>
+                <a class="btn btn-green" href="${waHref}" target="_blank" rel="noopener">Send WhatsApp</a>
+                <button type="button" class="btn btn-outline" onclick="markCollected('${order.id}')">Mark Handed Over</button>
+              </div>
+            </div>`;
+        }).join("");
+      }
+
+      const histContainer = $("historyList");
+      if (collected.length === 0) {
+        histContainer.innerHTML = `<p class="meta">No collected orders yet.</p>`;
+      } else {
+        histContainer.innerHTML = collected.map((order) => `
+          <div class="ticket">
+            <div class="ticket-top">
+              <span class="child-name">#${String(order.ticketNumber).padStart(3, "0")} — ${escapeHtml(order.childName)}</span>
+              <span class="chip chip-done">Collected</span>
+            </div>
+            <div class="meta">
+              Items: ${order.itemCount} | Brought: ${escapeHtml(order.dateBrought)} | Logged by: ${escapeHtml(order.createdBy)} | Done by: ${escapeHtml(order.completedBy)} | Handed over by: ${escapeHtml(order.collectedBy)}
+            </div>
+          </div>`).join("");
+      }
+    }
+
+    window.markStatus = function (id, newStatus) {
+      if (currentStaff.role === "frontdesk") {
+        alert("Only Production or Supervisor staff can press the Red or Green buttons.");
+        return;
+      }
+      const order = orders.find((o) => o.id === id);
+      if (!order) return;
+      order.status = newStatus;
+      order.completedBy = currentStaff.name;
+      order.updatedAt = Date.now();
+      saveOrders();
+    };
+
+    window.markCollected = function (id) {
+      const order = orders.find((o) => o.id === id);
+      if (!order) return;
+      order.status = "collected";
+      order.collectedBy = currentStaff.name;
+      order.collectedAt = Date.now();
+      saveOrders();
+    };
+    function activateSession(staff) {
+      currentStaff = staff;
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(staff));
+      $("loginCard").classList.add("hidden");
+      $("appArea").classList.remove("hidden");
+      $("userBar").classList.remove("hidden");
+      $("currentUserText").textContent = `${staff.name} (${staff.role})`;
+      renderAll();
+    }
+
+    $("loginBtn").addEventListener("click", () => {
+      const chosen = ALLOWED_STAFF[Number($("staffSelect").value)];
+      const pin = $("staffPin").value.trim();
+      if (!chosen || chosen.pin !== pin) {
+        $("loginError").textContent = "Wrong PIN for that staff name.";
+        return;
+      }
+      $("loginError").textContent = "";
+      $("staffPin").value = "";
+      activateSession(chosen);
+    });
+
+    $("logoutBtn").addEventListener("click", () => {
+      currentStaff = null;
+      sessionStorage.removeItem(SESSION_KEY);
+      $("appArea").classList.add("hidden");
+      $("userBar").classList.add("hidden");
+      $("loginCard").classList.remove("hidden");
+    });
+
+    document.querySelectorAll(".tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        ["frontdesk", "production", "notify", "history"].forEach((name) => {
+          $("tab-" + name).classList.toggle("hidden", name !== target);
+        });
+      });
+    });
+
+    $("orderForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (currentStaff.role === "production") {
+        alert("Only Front Desk or Supervisor staff can log new labeling orders.");
+        return;
+      }
+      const childName = $("childName").value.trim();
+      const parentPhone = $("parentPhone").value.trim();
+      const itemCount = Number($("itemCount").value);
+      const dateBrought = $("dateBrought").value;
+      const outOfStockNote = $("outOfStockNote").value.trim();
+      if (!childName || !parentPhone || !itemCount || !dateBrought) return;
+
+      orders.push({
+        id: "lbl_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        ticketNumber: nextTicketNumber(),
+        childName,
+        parentPhone,
+        itemCount,
+        dateBrought,
+        outOfStockNote,
+        status: "pending",
+        createdBy: currentStaff.name,
+        createdAt: Date.now()
+      });
+      saveOrders();
+      e.target.reset();
+      $("dateBrought").value = todayISO();
+    });
+
+    renderStaffOptions();
+    $("dateBrought").value = todayISO();
+    loadInitialOrders();
+
+    const saved = sessionStorage.getItem(SESSION_KEY);
+    if (saved) {
+      try {
+        activateSession(JSON.parse(saved));
+      } catch (_) {}
+    }
+  </script>
+</body>
+</html>
+
